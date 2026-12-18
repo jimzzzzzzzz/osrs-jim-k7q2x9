@@ -1,0 +1,57 @@
+# OSRS-hintahälytys. Tämä tiedosto kuuluu repossa polkuun .github/workflows/halytys.yml
+name: OSRS-hintahälytys
+
+on:
+  schedule:
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"  # 5 min välein. Yksityinen repo: "4,34 * * * *"
+    - cron: "7 7 * * *"  # päivän tilanne klo 9.07 talviaikaa (10.07 kesäaikaa)
+  workflow_dispatch:
+    inputs:
+      tila:
+        description: "Mitä ajetaan"
+        type: choice
+        options: [testi, tarkistus, tilanne]
+        default: testi
+
+permissions:
+  contents: write
+
+concurrency:
+  group: halytys
+  cancel-in-progress: false
+
+jobs:
+  halytys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tarkista hinnat
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          WIKI_UA_CONTACT: ${{ vars.WIKI_UA_CONTACT }}
+          VALITTU: ${{ inputs.tila }}
+          AJASTUS: ${{ github.event.schedule }}
+        run: |
+          if [ -n "$VALITTU" ]; then
+            TILA="$VALITTU"
+          elif [ "$AJASTUS" = "7 7 * * *" ]; then
+            TILA="tilanne"
+          else
+            TILA="tarkistus"
+          fi
+          python3 halytys.py --tila "$TILA"
+
+      - name: Tallenna hälytysten tila
+        if: always()
+        run: |
+          if [ -n "$(git status --porcelain -- state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "Päivitä hälytysten tila"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

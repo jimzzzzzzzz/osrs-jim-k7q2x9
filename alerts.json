@@ -1,0 +1,23 @@
+{
+  "_ohje": [
+    "Muokkaa esineitä vapaasti. Nimi kuten OSRS Wikissä, isot ja pienet kirjaimet saavat erota.",
+    "alle / yli: yksi raja tai lista, esim. \"156m\", \"10.5m\", \"283\", \"1.3b\" tai \"-15%\" / \"+35%\" ostohinnasta.",
+    "osto ja kpl ovat vapaaehtoisia. Niillä viestiin tulee voitto tai tappio verojen jälkeen.",
+    "verovapaa: true, jos myynnistä ei mene GE-veroa (bondit).",
+    "Sääntösi: -15 % = tarkista, -25 % = leikkaa, +35 % = myy."
+  ],
+  "esineet": [
+    {"esine": "Ascension crossbows", "osto": "184m", "kpl": 1, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Horn of Bran", "osto": "204m", "kpl": 1, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Rondache", "osto": "10m", "kpl": 5, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Ursine chainmace (u)", "osto": "2.95m", "kpl": 10, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Runite ore", "osto": "10368", "kpl": 3000, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Demon tear", "osto": "266", "kpl": "100k", "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Dragon cannon barrel", "osto": "250k", "kpl": 71, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Old school bond", "osto": "10.5m", "kpl": 15, "verovapaa": true,
+     "alle": "10.5m", "yli": "12.5m", "huom": "Alle 10.5m: osta lisää. Yli 12.5m: myy puolet."},
+    {"esine": "Twisted bow", "alle": "1.3b", "huom": "Seuranta: Tbow-dippi."},
+    {"esine": "Tumeken's shadow (uncharged)", "alle": "710m", "yli": "870m",
+     "huom": "Seuranta: iso liike voi tarkoittaa rework-uutista."}
+  ]
+}
