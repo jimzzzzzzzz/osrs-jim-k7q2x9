@@ -10,8 +10,8 @@ on:
       tila:
         description: "Mitä ajetaan"
         type: choice
-        options: [testi, tarkistus, tilanne]
-        default: testi
+        options: [tilanne, tarkistus, testi]
+        default: tilanne
 
 permissions:
   contents: write
