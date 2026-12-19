@@ -7,8 +7,10 @@
     "Sääntösi: -15 % = tarkista, -25 % = leikkaa, +35 % = myy."
   ],
   "esineet": [
-    {"esine": "Ascension crossbows", "osto": "184m", "kpl": 1, "alle": ["-15%", "-25%"], "yli": "+35%"},
-    {"esine": "Horn of Bran", "osto": "204m", "kpl": 1, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Ascension crossbows", "osto": "184m", "kpl": 1, "alle": ["-15%", "-25%", "192m"], "yli": "+35%",
+     "huom": "192m = voitonsuoja: myy. +35 % = myyntitavoite."},
+    {"esine": "Horn of Bran", "osto": "204m", "kpl": 1, "alle": ["-15%", "-25%", "212m"], "yli": "+35%",
+     "huom": "212m = voitonsuoja: myy. +35 % = myyntitavoite."},
     {"esine": "Rondache", "osto": "10m", "kpl": 5, "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Ursine chainmace (u)", "osto": "2.95m", "kpl": 10, "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Runite ore", "osto": "10368", "kpl": 3000, "alle": ["-15%", "-25%"], "yli": "+35%"},
