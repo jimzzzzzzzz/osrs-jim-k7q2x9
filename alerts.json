@@ -9,9 +9,10 @@
   "esineet": [
     {"esine": "Ascension crossbows", "osto": "184m", "kpl": 1, "alle": ["-15%", "-25%", "192m"], "yli": "+35%",
      "huom": "192m = voitonsuoja: myy. +35 % = myyntitavoite."},
-    {"esine": "Horn of Bran", "osto": "204m", "kpl": 1, "alle": ["-15%", "-25%", "212m"], "yli": "+35%",
-     "huom": "212m = voitonsuoja: myy. +35 % = myyntitavoite."},
-    {"esine": "Rondache", "osto": "10m", "kpl": 5, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Horn of Bran", "osto": "204m", "kpl": 1, "alle": ["-15%", "-25%", "218m"], "yli": "+35%",
+     "huom": "218m = voitonsuoja: myy. +35 % = myyntitavoite."},
+    {"esine": "Rondache", "osto": "10m", "kpl": 5, "alle": ["-15%", "-25%", "9.5m"], "yli": "+35%",
+     "huom": "9.5m = myyntiraja: myy kaikki 5."},
     {"esine": "Ursine chainmace (u)", "osto": "2.95m", "kpl": 10, "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Demon tear", "osto": "266", "kpl": "100k", "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Dragon cannon barrel", "osto": "250k", "kpl": 71, "alle": ["-15%", "-25%"], "yli": "+35%"},
