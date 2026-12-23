@@ -4,7 +4,8 @@
     "alle / yli: yksi raja tai lista, esim. \"156m\", \"10.5m\", \"283\", \"1.3b\" tai \"-15%\" / \"+35%\" ostohinnasta.",
     "osto ja kpl ovat vapaaehtoisia. Niillä viestiin tulee voitto tai tappio verojen jälkeen.",
     "verovapaa: true, jos myynnistä ei mene GE-veroa (bondit).",
-    "Sääntösi: -15 % = tarkista, -25 % = leikkaa, +35 % = myy."
+    "Sääntösi: -15 % = tarkista, -25 % = leikkaa, +35 % = myy.",
+    "Piikkihälytys on päällä kaikille (5 % yli vuorokauden mediaanin). Oma kynnys: \"piikki\": \"8%\", pois: \"piikki\": false."
   ],
   "esineet": [
     {"esine": "Ascension crossbows", "osto": "184m", "kpl": 1, "alle": ["-15%", "-25%", "192m"], "yli": "+35%",

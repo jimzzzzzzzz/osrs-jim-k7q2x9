@@ -42,6 +42,14 @@ Jos rikot tiedoston (esim. pilkku puuttuu), seuraava ajo epäonnistuu ja GitHub 
 - Jos hintoja ei saada 8 kertaa peräkkäin (noin 2 h), tulee varoitus.
 - Hälytysten tila tallentuu tiedostoon `state.json`, jonka GitHub päivittää repoon itse.
 
+## Piikkihälytys
+
+- Jokaisella tarkistuksella skripti katsoo viimeisen 10 tunnin hinnat 5 minuutin tarkkuudella. Jos hinta on käynyt vähintään 5 % yli vuorokauden mediaanin, tulee piikkihälytys.
+- Jos esineen hinta heiluu muutenkin paljon, kynnys nousee itsestään, ettei tavallinen heilunta hälytä.
+- Jos esineestä on positio ja piikki on yhä päällä, viesti ehdottaa myyntiä heti ja kertoo voiton verojen jälkeen. Jos piikki ehti laskea, viesti ehdottaa myyntitarjousta noin 80 %:n kohdalle piikin noususta, jotta tarjous voi täyttyä seuraavassa piikissä.
+- Samasta piikistä tulee yksi hälytys. Uusi tulee aikaisintaan 6 tunnin päästä, ellei piikki kasva vähintään 2 %.
+- Esinekohtainen kynnys: `"piikki": "8%"`. Piikit pois: `"piikki": false`.
+
 ## Yksityinen repo
 
 Yksityisessä repossa ilmaista aikaa on 2 000 minuuttia kuukaudessa, ja jokainen ajo lasketaan vähintään minuutiksi. Vaihda siksi `halytys.yml`-tiedostossa ensimmäisen `cron`-rivin lainausmerkkien sisältö muotoon `"4,34 * * * *"` (30 min välein).

@@ -23,6 +23,7 @@ Käyttää vain Pythonin vakiokirjastoa, eli mitään ei tarvitse asentaa.
 """
 
 import argparse
+import datetime
 import difflib
 import json
 import os
@@ -42,6 +43,9 @@ NEAR = 0.05          # tilanneviesti merkitsee rajat, joihin on alle 5 %
 OLD_HOURS = 6        # varoitus, jos viimeisin kauppa on tätä vanhempi
 FAIL_WARN = 8        # varoitus, jos hinnat eivät tule näin monta kertaa peräkkäin
 RECHECK = 86400      # tuntematon nimi tarkistetaan uudelleen kerran vuorokaudessa
+SPIKE_PCT = 5.0      # piikki = hinta käy näin monta % yli vuorokauden mediaanin (esinekohtaisesti "piikki")
+SPIKE_HOURS = 10     # piikkejä etsitään näin monen tunnin ajalta (GitHub ajaa tarkistuksen harvakseltaan)
+SPIKE_COOLDOWN = 6 * 3600  # saman esineen uusi piikkihälytys vasta 6 h päästä, ellei piikki kasva 2 %
 HERE = Path(__file__).resolve().parent
 
 
@@ -157,11 +161,16 @@ def load_config(path):
                 for raw in raws if isinstance(raws, list) else [raws]:
                     rules.append((direction, parse_threshold(raw, direction, osto), str(raw).strip()))
             item_id = int(e["id"]) if e.get("id") not in (None, "") else None
+            spike = e.get("piikki", SPIKE_PCT)
+            if spike is False or str(spike).strip().lower() in ("", "ei", "none", "false"):
+                spike = None
+            else:
+                spike = float(str(spike).replace("%", "").replace(",", ".").strip())
         except (ValueError, TypeError) as ex:
             raise ConfigError(f"alerts.json, {name}: {ex}. Käytä esim. 156m, 10.5m, 283 tai -15%.") from None
         items.append({"name": name, "id": item_id, "osto": osto, "kpl": kpl,
                       "verovapaa": bool(e.get("verovapaa")), "rules": rules,
-                      "huom": str(e.get("huom", "")).strip()})
+                      "huom": str(e.get("huom", "")).strip(), "piikki": spike})
     return items
 
 
@@ -336,8 +345,9 @@ def alert_text(it, p, fired):
     return title, "\n".join(lines), [tag]
 
 
-def check(items, prices, state, now, send):
-    """Lähettää hälytyksen rajoista, jotka ylittyivät tai alittuivat tällä kertaa."""
+def check(items, prices, state, now, send, rose=None):
+    """Lähettää hälytyksen rajoista, jotka ylittyivät tai alittuivat tällä kertaa.
+    Esineet, joiden yli-raja laukesi, lisätään joukkoon `rose`."""
     active = state.setdefault("aktiiviset", {})
     keys_now = set()
     all_sent = True
@@ -365,10 +375,128 @@ def check(items, prices, state, now, send):
             if send(title, body, tags=tags, priority=4, click=CHART.format(it["id"])):
                 for *_, key in fired:
                     active[key] = {"aika": int(now), "hinta": p["mid"]}
+                if rose is not None and any(d == "yli" for d, *_ in fired):
+                    rose.add(str(it["id"]))
             else:
                 all_sent = False
     for key in [k for k in active if k not in keys_now]:
         del active[key]
+    return all_sent
+
+
+# ---------- piikit ----------
+
+def local_time(ts):
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(os.environ.get("HALYTYS_TZ", "Europe/Helsinki"))
+    except Exception:  # aikavyöhyketietoa ei ole: UTC
+        tz = datetime.timezone.utc
+    return datetime.datetime.fromtimestamp(ts, tz).strftime("%d.%m. klo %H.%M")
+
+
+def round_offer(x):
+    """Myyntitarjous alaspäin kolmeen merkitsevään numeroon: 239 412 000 -> 239 000 000."""
+    x = int(x)
+    if x <= 0:
+        return 0
+    step = 10 ** max(0, len(str(x)) - 3)
+    return x // step * step
+
+
+def detect_spike(points, latest_row, threshold_pct, since):
+    """Etsii piikin hetkestä `since` alkaen. Vertailukohta on sitä vanhempien
+    5 minuutin keskihintojen mediaani. Palauttaa piikin tiedot tai None."""
+    def mid(p):
+        vals = [v for v in (p.get("avgHighPrice"), p.get("avgLowPrice")) if v]
+        return sum(vals) / len(vals) if vals else None
+
+    base = sorted(m for m in (mid(p) for p in points if (p.get("timestamp") or 0) < since) if m)
+    if len(base) < 6:
+        return None
+    half = len(base) // 2
+    median = base[half] if len(base) % 2 else (base[half - 1] + base[half]) / 2
+    # Kohinasuoja: jos hinta heiluu muutenkin paljon, kynnys nousee.
+    devs = sorted(abs(m / median - 1) * 100 for m in base)
+    threshold = max(threshold_pct, 2 * devs[int(len(devs) * 0.9)])
+    peaks = [(p["avgHighPrice"], p["timestamp"]) for p in points
+             if (p.get("timestamp") or 0) >= since and p.get("avgHighPrice")
+             and (p.get("highPriceVolume") or 0) > 0]
+    if latest_row and latest_row.get("high") and (latest_row.get("highTime") or 0) >= since:
+        peaks.append((latest_row["high"], latest_row["highTime"]))
+    if not peaks:
+        return None
+    peak, ts = max(peaks)
+    if peak < median * (1 + threshold / 100):
+        return None
+    return {"huippu": int(peak), "aika": int(ts), "mediaani": int(median), "kynnys": threshold}
+
+
+def spike_text(it, s, p):
+    pct = (s["huippu"] / s["mediaani"] - 1) * 100
+    title = f"Piikki: {it['name']} {gp(s['huippu'])} (+{pct:.1f} %)"
+    lines = [f"Hinta kävi {gp(s['huippu'])} {local_time(s['aika'])}. "
+             f"Vuorokauden mediaani oli {gp(s['mediaani'])}."]
+    if p:
+        lines.append(f"Nyt hinta on {gp(p['mid'])}"
+                     + (f" (pikamyynti {gp(p['low'])})." if p["low"] else "."))
+    if it["osto"] and it["kpl"]:
+        still_high = p and p["mid"] >= s["mediaani"] * (1 + s["kynnys"] / 200)
+        if still_high:
+            price = p["low"] or p["mid"]
+            r = pnl(it, price)
+            advice = f"piikki on yhä päällä. Myynti nyt noin {gp(price)} hintaan"
+        else:
+            price = round_offer(s["mediaani"] + 0.8 * (s["huippu"] - s["mediaani"]))
+            r = pnl(it, price)
+            advice = (f"piikki ehti laskea. Jätä myyntitarjous {gp(price)}, niin se voi täyttyä "
+                      f"seuraavassa piikissä. Myynti sillä hinnalla")
+        if r[0] > 0:
+            lines.append(f"Myyntiehdotus: {advice} antaisi verojen jälkeen {sgp(r[0])} ({r[1]:+.1f} %).")
+        else:
+            lines.append(f"Piikkikin jää verojen jälkeen alle ostohinnan ({sgp(r[0])}), "
+                         "joten myynti ei vielä kannata.")
+    else:
+        lines.append("Seurantaesine, ei positiota.")
+    return title, "\n".join(lines)
+
+
+def spike_check(items, prices, state, now, send, skip=frozenset()):
+    """Lähettää hälytyksen yllättävän suurista hintapiikeistä viimeisten tuntien ajalta.
+    Esineistä joukossa `skip` (yli-raja jo hälytti) piikki vain kirjataan muistiin."""
+    since = now - SPIKE_HOURS * 3600
+    seen = state.setdefault("piikit", {})
+    watched = set()
+    all_sent = True
+    for it in items:
+        if it["id"] is None or not it["piikki"]:
+            continue
+        key = str(it["id"])
+        watched.add(key)
+        try:
+            data = http_json(f"{API}/timeseries?timestep=5m&id={it['id']}")
+        except RuntimeError as e:
+            print(f"{it['name']}: piikkidataa ei saatu ({e})")
+            continue
+        points = data.get("data", []) if isinstance(data, dict) else (data or [])
+        row = prices.get(key)
+        s = detect_spike(points, row, it["piikki"], since)
+        if not s:
+            continue
+        prev = seen.get(key)
+        if prev and (s["aika"] <= prev["aika"] or (now - prev["lahetetty"] < SPIKE_COOLDOWN
+                                                     and s["huippu"] < prev["huippu"] * 1.02)):
+            continue
+        if key in skip:
+            seen[key] = {"aika": s["aika"], "huippu": s["huippu"], "lahetetty": int(now)}
+            continue
+        title, body = spike_text(it, s, price_info(row, now))
+        if send(title, body, tags=["zap"], priority=4, click=CHART.format(it["id"])):
+            seen[key] = {"aika": s["aika"], "huippu": s["huippu"], "lahetetty": int(now)}
+        else:
+            all_sent = False
+    for key in [k for k in seen if k not in watched]:
+        del seen[key]
     return all_sent
 
 
@@ -429,7 +557,9 @@ def run_once(mode, args, send):
         if mode == "tarkistus":
             if new_problems:
                 ok &= send("Tarkista alerts.json", "\n".join(problems), tags=["warning"])
-            ok &= check(items, prices, state, now, send)
+            rose = set()
+            ok &= check(items, prices, state, now, send, rose)
+            ok &= spike_check(items, prices, state, now, send, skip=rose)
         else:
             title, body = summary(items, prices, now)
             if problems:
