@@ -1,10 +1,5 @@
 {
- "aktiiviset": {
-  "13190|alle|10500000": {
-   "aika": 1798160331,
-   "hinta": 10150000
-  }
- },
+ "aktiiviset": {},
  "eiloydy": {},
  "idt": {
   "ascension crossbows": 34681,
@@ -18,9 +13,9 @@
  },
  "piikit": {
   "13190": {
-   "aika": 1798201200,
-   "huippu": 10998696,
-   "lahetetty": 1798230945
+   "aika": 1798292614,
+   "huippu": 11131711,
+   "lahetetty": 1798292666
   },
   "27657": {
    "aika": 1798145287,
