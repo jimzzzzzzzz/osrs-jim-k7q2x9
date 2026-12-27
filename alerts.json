@@ -15,6 +15,8 @@
     {"esine": "Ursine chainmace (u)", "osto": "2.95m", "kpl": 10, "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Demon tear", "osto": "266", "kpl": "100k", "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Dragon cannon barrel", "osto": "250k", "kpl": 71, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Lead ore", "osto": "325", "kpl": 53164, "alle": ["-15%", "-25%"], "yli": "+35%"},
+    {"esine": "Gold ore", "osto": "120", "kpl": 61851, "alle": ["-15%", "-25%"], "yli": "+35%"},
     {"esine": "Old school bond", "osto": "10.5m", "kpl": 15, "verovapaa": true,
      "alle": "10.5m", "yli": "12.5m", "huom": "Alle 10.5m: osta lisää. Yli 12.5m: myy puolet."},
     {"esine": "Twisted bow", "alle": "1.3b", "huom": "Seuranta: Tbow-dippi."},
